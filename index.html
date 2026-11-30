@@ -205,7 +205,7 @@
   </style>
   <style>body { box-sizing: border-box; }</style></head>
  <body class="h-full text-slate-800 overflow-auto">
-  <div class="fixed top-4 right-4 z-[9999] no-print"><button onclick="toggleTheme()" id="theme-toggle-btn" class="btn-3d btn-3d-primary !p-2 !rounded-full shadow-lg" title="Ubah Mode Layar"> <i data-lucide="moon" class="w-5 h-5"></i> </button>
+  <div class="fixed top-4 right-4 z-[9999] no-print flex gap-2"><button onclick="openHelp()" id="help-btn" class="btn-3d btn-3d-primary !p-2 !rounded-full shadow-lg" title="Bantuan / Cara Penggunaan"> <i data-lucide="help-circle" class="w-5 h-5"></i> </button><button onclick="toggleTheme()" id="theme-toggle-btn" class="btn-3d btn-3d-primary !p-2 !rounded-full shadow-lg" title="Ubah Mode Layar"> <i data-lucide="moon" class="w-5 h-5"></i> </button>
   </div>
   <div id="toast-container"></div>
   <div id="modal" class="modal-overlay" style="display:none">
@@ -445,6 +445,12 @@
     <div class="grid sm:grid-cols-2 gap-3"><input id="g-nip" class="input-field" placeholder="NIP Guru"><input id="g-ks" class="input-field" placeholder="Nama Kepala Sekolah"><input id="g-ksn" class="input-field" placeholder="NIP Kepala Sekolah"></div>
     <button onclick="printGuru()" class="btn-3d btn-3d-primary mt-4"><i data-lucide="printer" class="w-4 h-4"></i> Cetak Laporan Guru (dengan grafik)</button></div></div>
   </div>
+  <div id="help-modal" class="modal-overlay" style="display:none;z-index:10000" onclick="if(event.target===this)closeHelp()"><div class="modal-content fade-in" style="max-width:600px;width:94%;max-height:88vh;overflow-y:auto;text-align:left">
+   <div class="flex items-center justify-between mb-3"><h3 class="font-bold text-base text-blue-950 dark:text-white">Bantuan Penggunaan Aplikasi</h3><button onclick="closeHelp()" class="text-xl leading-none px-2" title="Tutup">&times;</button></div>
+   <div id="help-tabs" class="flex gap-2 mb-3 flex-wrap"></div>
+   <div id="help-body" class="text-xs leading-relaxed"></div>
+   <button onclick="closeHelp()" class="btn-3d btn-3d-primary w-full justify-center mt-4">Tutup</button>
+  </div></div>
   <div id="foto-modal" class="modal-overlay" style="display:none" onclick="if(event.target===this)closeFoto()"><div class="modal-content fade-in"><img id="foto-big" style="width:100%;border-radius:14px"><p id="foto-cap" class="text-xs mt-2 mb-3"></p><div class="flex gap-2 justify-center"><button onclick="downloadFoto()" class="btn-3d btn-3d-success text-xs">Unduh Foto</button><button onclick="closeFoto()" class="btn-3d btn-3d-primary text-xs">Tutup</button></div></div></div>
   <div id="koreksi-modal" class="modal-overlay" style="display:none"><div class="modal-content fade-in" style="text-align:left;max-width:420px">
    <h3 class="font-bold mb-1">Koreksi Presensi</h3><p id="k-info" class="text-xs mb-3 text-gray-500"></p>
@@ -1488,6 +1494,46 @@ async function remindTick(){
 setInterval(remindTick,30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)remindTick()});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+
+// ===================== BANTUAN / CARA PENGGUNAAN =====================
+const HELP={
+ siswa:{t:'Siswa',s:[
+  ['Masuk ke aplikasi','Ketik 6 karakter kode login dari Admin pada kotak "INPUT KODE". Aplikasi otomatis masuk setelah 6 karakter terisi. Kode tidak boleh dibagikan ke siswa lain.'],
+  ['Absen Masuk','1) Tab <b>Presensi</b> → tekan <b>Buka Kamera</b> lalu <b>Ambil Foto</b> (selfie).<br>2) Tekan <b>Ambil Lokasi</b> dan izinkan GPS. Anda harus berada maksimal 100 meter dari lokasi perusahaan.<br>3) Tekan <b>Absen Masuk</b>. Foto tersimpan di HP Anda.'],
+  ['Tidak PKL (Izin)','Tekan <b>Izin tidak PKL</b>, ambil lokasi GPS, tulis alasan lengkap, lalu <b>Kirim Surat Izin</b>. Izin hanya bisa diajukan sebelum Absen Masuk.'],
+  ['Absen Pulang','Setelah Absen Masuk, muncul kotak <b>Kegiatan Hari Ini</b>. Ambil foto selfie &amp; lokasi yang baru, tulis kegiatan hari ini (wajib), lalu tekan <b>Absen Pulang</b>.'],
+  ['Riwayat &amp; foto','Tab <b>Riwayat</b> menampilkan kehadiran, jam, kegiatan, jarak, dan foto. Klik foto untuk memperbesar dan mengunduhnya. <b>Unduh Semua Foto</b> membuat berkas cadangan (.json) yang bisa dikirim ke guru pembimbing. <b>Cetak Laporan Jurnal</b> menghasilkan PDF/cetak beserta lampiran foto.'],
+  ['Laporan PKL','Tab <b>Laporan PKL</b> berisi template 5 bab. Tulis sedikit demi sedikit, tersimpan otomatis. Gunakan <b>Sisipkan Rekap Jurnal</b> untuk mengisi Bab III dari jurnal harian, lalu <b>Unduh Word</b> atau <b>Cetak / PDF</b>.'],
+  ['Pesan','Tab <b>Pesan</b> untuk chat dengan guru pembimbing. Tombol WhatsApp membuka chat WA langsung. Angka merah pada tab berarti ada pesan baru.'],
+  ['Pengingat &amp; tips','Tekan <b>Aktifkan Notifikasi Pengingat</b> agar diingatkan jam 07.30 (belum absen masuk) dan 16.00 (belum absen pulang). Foto hanya ada di HP ini, jadi jangan hapus data browser dan unduh cadangan secara berkala. Gunakan HP sendiri; satu HP yang dipakai banyak siswa akan ditandai sistem.']]},
+ guru:{t:'Pembimbing',s:[
+  ['Masuk &amp; memilih siswa','Masukkan kode guru dari Admin. Pilih nama pada kotak <b>Siswa Bimbingan</b>; tab Riwayat, Penilaian, Monitoring, dan Pesan memerlukan siswa terpilih. Tombol <b>Muat Ulang</b> memperbarui data.'],
+  ['Ringkasan','Pilih tanggal untuk melihat jumlah siswa hadir, izin/sakit, dan tidak hadir. Daftar siswa tidak hadir punya tautan <b>[WA]</b> untuk menghubungi siswa. Tersedia grafik keaktifan dan radar. Tanda ⚠ berarti perangkat siswa dipakai bersama oleh lebih dari 2 siswa.'],
+  ['Pengingat','Banner kuning dan notifikasi (jika diaktifkan) menampilkan siswa yang belum absen masuk setelah 07.30 dan yang belum absen pulang setelah 16.00.'],
+  ['Riwayat &amp; Koreksi','Lihat presensi harian siswa. Tekan <b>Koreksi</b> (atau <b>+ Koreksi Tanggal</b>) untuk memperbaiki status/jam; alasan wajib diisi dan riwayat koreksi tetap tercatat.'],
+  ['Foto presensi','Foto tersimpan di HP siswa. Jika siswa mengirim berkas foto (.json), impor lewat kolom di tab Riwayat &amp; Koreksi. ✓ berarti foto cocok dengan catatan server, ⚠ berarti tidak cocok.'],
+  ['Penilaian','Isi 6 aspek nilai (0–100) dan catatan, lalu <b>Simpan Nilai</b>. Dari sini Anda juga bisa mencetak Jurnal Siswa dan Laporan Akhir Siswa.'],
+  ['Monitoring','Isi form kunjungan (tanggal, pembimbing industri, kondisi, kesesuaian, pengamatan, kendala, tindak lanjut), simpan, lalu cetak dari Riwayat Kunjungan.'],
+  ['Pesan &amp; Broadcast','Chat per siswa atau lewat WhatsApp. <b>Broadcast</b> mengirim pengumuman ke semua siswa bimbingan.'],
+  ['Cetak','Isi NIP dan nama Kepala Sekolah, lalu <b>Cetak Laporan Guru</b> (rekap, grafik, monitoring).']]},
+ admin:{t:'Admin',s:[
+  ['Masuk','Login memakai kode khusus Admin pada kolom kode.'],
+  ['Tambah Peserta','Tab <b>Tambah Peserta</b>: isi nama, kelas, no. HP, perusahaan, BPJS, tanggal mulai/selesai, dan guru pembimbing. Ketik nama perusahaan lalu tekan <b>Cari</b> untuk mengisi koordinat (bisa juga diketik manual: lat, lng). Tekan <b>Tambah Peserta &amp; Buat Kode</b>, lalu bagikan kode lewat <b>Copy</b> atau <b>WhatsApp</b>.'],
+  ['Guru Pembimbing','Tab <b>Guru Pembimbing</b>: isi nama dan no. HP, tekan <b>Tambah Guru &amp; Buat Kode</b>. Kode bisa dikirim lewat <b>Kirim Kode WA</b>. Guru yang dihapus tidak bisa login lagi.'],
+  ['Laporan Peserta','Tab <b>Laporan Peserta</b> menampilkan semua peserta, koordinat, jarak, kode, kehadiran, dan keaktifan. Ubah pembimbing langsung lewat kolom Pembimbing.'],
+  ['Indikator perangkat','Banner merah dan kolom <b>Perangkat</b> menandai perangkat yang dipakai presensi oleh lebih dari 2 siswa, lengkap dengan nama siswanya. Gunakan untuk pemeriksaan lebih lanjut.'],
+  ['Reset &amp; hapus','<b>Reset</b> menghapus riwayat presensi satu siswa. <b>Hapus</b> menghapus siswa beserta riwayatnya. <b>Hapus Semua Data</b> menghapus seluruh peserta dan riwayat. Tindakan ini tidak bisa dibatalkan, jadi berhati-hatilah.'],
+  ['Cetak laporan','Isi nama dan NIP Kepala Sekolah dan Admin pada Pengaturan Tanda Tangan, lalu tekan <b>Cetak Laporan</b> (rekap, grafik, tabel per siswa).']]}
+};
+function helpRole(){return isAdmin?'admin':guru?'guru':'siswa'}
+function openHelp(t){
+  t=t||helpRole();
+  $('help-tabs').innerHTML=Object.keys(HELP).map(k=>`<button class="tab-btn ${k===t?'active':''}" onclick="openHelp('${k}')">${HELP[k].t}</button>`).join('');
+  $('help-body').innerHTML=`<ol style="list-style:decimal;padding-left:18px">${HELP[t].s.map(x=>`<li class="mb-3"><b>${x[0]}</b><div>${x[1]}</div></li>`).join('')}</ol>`;
+  $('help-modal').style.display='flex';lucide.createIcons();
+}
+function closeHelp(){$('help-modal').style.display='none'}
 
 if(!localStorage.getItem('pkl_theme')){}
 </script>
